@@ -19,7 +19,7 @@ function claudeEffort(cwd) {
   effortCache.set(cwd, { at: Date.now(), v }); return v;
 }
 
-const SOURCES = [require('./sources/claude'), require('./sources/codex'), require('./sources/process')];
+const SOURCES = [require('./sources/claude'), require('./sources/codex'), require('./sources/process'), require('./sources/remote')];
 
 const PENDING_STALE_MS = 6000;           // tool stalled this long = running or waiting for permission
 const ASLEEP_MS = 20 * 60 * 1000;
@@ -104,14 +104,14 @@ function person(s, now) {
   const pend = st ? newest(st.pending) : null;
   const edits = st ? [...st.edits.values()].filter(e => now - e.at < EDIT_WINDOW_MS) : [];
   return {
-    agent: s.agent, agentLabel: s.agentLabel || '', agentColor: s.agentColor || '', coarse: !!s.coarse, id: s.id, name: s.name, pid: s.pid, kind: s.kind, entrypoint: s.entrypoint || '', version: s.version,
+    agent: s.agent, agentLabel: s.agentLabel || '', agentColor: s.agentColor || '', coarse: !!s.coarse, remote: !!s.remote, id: s.id, name: s.name, pid: s.pid, kind: s.kind, entrypoint: s.entrypoint || '', version: s.version,
     compactedAt: st ? st.compactedAt || 0 : 0,
-    status: s.status, state: stateOf(s.status, st, now, s.pid), since: s.since, startedAt: s.startedAt,
-    title: st ? st.title : '', cwd, branch: st ? st.branch : '',
+    status: s.status, state: !st && s.state ? s.state : stateOf(s.status, st, now, s.pid), since: s.since, startedAt: s.startedAt,
+    title: st ? st.title : s.title || '', cwd, branch: st ? st.branch : '',
     repo: repo ? { name: repo.name, path: repo.repo, worktree: repo.worktree, isWorktree: repo.isWorktree } : null,
     git: repo ? gitState(repo.worktree) : null,
     model: st ? st.model : '', effort: (st && st.effort) || (s.agent === 'claude' ? claudeEffort(cwd) : ''), ctx: st ? st.ctx : 0, ctxMax: st ? st.ctxMax : 0, turns: st ? st.turns : 0,
-    doing: pend ? { tool: pend.name, what: pend.what, kind: pend.kind, for: now - pend.ts, ask: pend.ask || '', options: pend.options || null, multi: !!pend.multi, qcount: pend.qcount || 0 } : null,
+    doing: pend ? { tool: pend.name, what: pend.what, kind: pend.kind, for: now - pend.ts, ask: pend.ask || '', options: pend.options || null, multi: !!pend.multi, qcount: pend.qcount || 0 } : s.doing || null,
     timeline: st ? segments(st.events, now - 3600 * 1000, now, true) : [],
     files: st ? [...st.files.entries()].filter(([, at]) => now - at < EDIT_WINDOW_MS).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([f, at]) => ({ ...relFile(f), at })) : [],
     permissionMode: st ? st.permissionMode || '' : '',
@@ -136,7 +136,7 @@ function snapshot({ privacy = false } = {}) {
     let list = [];
     try { list = src.sessions(now); } catch {}
     for (const s of list) { try { people.push(person(s, now)); } catch {} }
-    if (src.id !== 'process') { try { credentials[src.id] = src.credentials(); } catch {} }
+    if (!['process', 'remote'].includes(src.id)) { try { credentials[src.id] = src.credentials(); } catch {} }
     try { if (src.limits) limits[src.id] = src.limits(); } catch {}
     agents.push({ id: src.id, label: src.label, sessions: list.length });
   }

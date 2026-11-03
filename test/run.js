@@ -958,6 +958,38 @@ function req(port, pathName, { method = 'GET', headers = {}, body } = {}) {
   process.env.HOME = realHome; process.env.PATH = realPath; tasks._reset({ demo: true });
   fs.rmSync(H, { recursive: true, force: true });
 
+  // remote connector: write-only MCP over HTTP, one link per app, shown as a desk
+  {
+    const RH = fs.mkdtempSync(path.join(os.tmpdir(), 'coworking-remote-')), keepHome = process.env.HOME; process.env.HOME = RH;
+    const remote = require('../src/remote'), rsrc = require('../src/sources/remote');
+    assert.deepStrictEqual(remote.TOOLS.map(t => t.name), ['report_activity'], 'the remote connector only writes');
+    const srv = await remote.startServer({ port: 0 }), tok = srv.token;
+    assert.ok(/^[0-9a-f]{32}$/.test(tok) && (fs.statSync(path.join(RH, '.config', 'coworking-agents', 'remote.json')).mode & 0o077) === 0, 'token kept private');
+    const post = (p, body, method = 'POST') => new Promise(res => { const rq = require('http').request({ host: '127.0.0.1', port: srv.port, path: p, method, headers: { 'Content-Type': 'application/json' } }, r => { let b = ''; r.on('data', c => b += c); r.on('end', () => res({ code: r.statusCode, body: b ? JSON.parse(b) : null })); }); rq.end(body ? JSON.stringify(body) : undefined); });
+    assert.strictEqual((await post('/' + 'f'.repeat(32) + '/grok', { jsonrpc: '2.0', id: 1, method: 'tools/list' })).code, 404, 'wrong code refused');
+    assert.strictEqual((await post('/' + tok + '/grok', null, 'GET')).code, 405, 'no stream');
+    const init = await post('/' + tok + '/grok', { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
+    assert.strictEqual(init.body.result.serverInfo.name, 'coworking-agents');
+    assert.strictEqual((await post('/' + tok + '/grok', { jsonrpc: '2.0', method: 'notifications/initialized' })).code, 202, 'notification accepted');
+    assert.deepStrictEqual((await post('/' + tok + '/grok', { jsonrpc: '2.0', id: 2, method: 'tools/list' })).body.result.tools.map(t => t.name), ['report_activity']);
+    const call = a => post('/' + tok + '/grok', { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'report_activity', arguments: a } });
+    assert.ok((await call({ status: 'nope' })).body.result.isError, 'bad status refused');
+    assert.ok(!(await call({ status: 'working', doing: 'searching\u0007 flights', topic: 'Trip' })).body.result.isError);
+    let desk = rsrc.sessions(Date.now() + 5000).find(x => x.id === 'app-grok');
+    assert.ok(desk && desk.state === 'thinking' && desk.doing.what === 'searching flights' && desk.title === 'Trip' && desk.agentLabel === 'Grok (app)', 'working desk: ' + JSON.stringify(desk));
+    const person = require('../src/collect').snapshot().people.find(x => x.id === 'app-grok');
+    assert.ok(person && person.remote && person.state === 'thinking' && person.doing.what === 'searching flights' && person.title === 'Trip', 'shown in the office');
+    await call({ status: 'needs_you', doing: 'pick a date' });
+    assert.strictEqual(rsrc.sessions(Date.now() + 10000).find(x => x.id === 'app-grok').state, 'needs_you');
+    await call({ status: 'done' });
+    desk = rsrc.sessions(Date.now() + 15000).find(x => x.id === 'app-grok');
+    assert.ok(desk.state === 'idle' && desk.title === 'Trip' && !desk.doing, 'done keeps the topic');
+    await call({ status: 'working' });
+    assert.strictEqual(rsrc.sessions(Date.now() + 11 * 60000).find(x => x.id === 'app-grok').state, 'asleep', 'working with no news = stopped, not finished');
+    assert.ok(!rsrc.sessions(Date.now() + 3 * 3600000).some(x => x.id === 'app-grok'), 'desk leaves after quiet hours');
+    srv.server.close(); process.env.HOME = keepHome; fs.rmSync(RH, { recursive: true, force: true });
+  }
+
   // MCP: read-only tools only
   const { TOOLS } = require('../src/mcp');
   assert.deepStrictEqual(TOOLS.map(t => t.name), ['list_agents', 'get_agent_status', 'get_conflicts', 'get_daily_report', 'list_tasks']);

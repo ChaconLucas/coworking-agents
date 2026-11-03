@@ -251,6 +251,20 @@ In private mode the phone shows no texts.
 
 It is a separate server that only answers on your LAN address, with its own token (kept so the home-screen icon keeps working; *Change the phone code* replaces it), an exact Host and Origin check, and only the phone's own routes: none of the office's files, launching or windows (a task's diff is the one thing it reads, and not in private mode). The office itself stays on `127.0.0.1`. The local network link is plain HTTP, so use it only on networks you trust. With the phone panel on, **👀 Visit** creates a one-hour, read-only link (its own token) that shows only a picture of the office drawn without names and how many are working; end it any time.
 
+## AI apps in the cloud (opt-in)
+
+Grok, ChatGPT and Claude on the phone or the web keep their conversations on their servers, so there is nothing on disk to read. Instead they can **tell** the office what they are doing:
+
+```bash
+npx coworking-agents remote          # needs ngrok (free plan keeps one fixed address) or cloudflared
+```
+
+It prints one connector link per app (`https://<tunnel>/<code>/grok`, `…/chatgpt`, `…/claude`). In Grok: grok.com/connectors → New Connector → Custom → paste the link (custom connectors may need a paid plan). Then add to the app's custom instructions: *"In every answer, call report_activity with status working at the start and done at the end."*
+
+The app gets a desk (*Grok (app)*) with the topic and what it said it is doing; *needs you* when it waits on you. It shows **only what the AI chose to report**: a "working" with no news for 10 minutes shows as stopped, and the desk leaves after two quiet hours.
+
+Security: the connector is reachable from the internet through the tunnel, so it can only **write** one thing (`report_activity`); nothing of the office can be read through it. Each link carries a code (`--new-code` replaces it), texts are cut short, and it answers 60 calls a minute per app. Options: `--domain your.ngrok.app` (a fixed ngrok domain), `--no-tunnel` (point your own tunnel at `127.0.0.1:4779`).
+
 ## MCP (read-only)
 
 `claude mcp add coworking -- npx coworking-agents mcp` gives other agents `list_agents`, `get_agent_status`, `get_conflicts`, `get_daily_report` and `list_tasks`. Nothing through MCP changes anything.

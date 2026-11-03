@@ -25,11 +25,43 @@ if (flag('-h') || flag('--help')) {
   --demo [N]  show a fake office with every state and N agents (default 10)
   --json      print one snapshot and exit
   mcp         run a read-only MCP server on stdio (claude mcp add coworking -- npx coworking-agents mcp)
+  remote      connector for AI apps in the cloud (Grok, ChatGPT, Claude on the phone): they report what they do,
+              shown as a desk. Opens a tunnel (ngrok or cloudflared). [--domain your.ngrok.app] [--no-tunnel] [--new-code]
   --no-update-check  don't ask npm whether a newer version is out`);
   process.exit(0);
 }
 
 if (args[0] === 'mcp') { require('../src/mcp').serve(); return; }
+// `coworking-agents remote`: a write-only MCP connector for cloud AI apps, reached through a tunnel
+if (args[0] === 'remote') {
+  const r = require('../src/remote');
+  (async () => {
+    const tok = flag('--new-code') ? r.newToken() : r.token();
+    let srv; try { srv = await r.startServer({ tok }); }
+    catch (e) { console.log(e.code === 'EADDRINUSE' ? `Port ${r.PORT} is taken: the connector is probably already running.` : String(e.message)); process.exit(1); }
+    const local = `http://127.0.0.1:${srv.port}`;
+    let base = '';
+    if (!flag('--no-tunnel')) {
+      const t = await r.tunnel(srv.port, { domain: opt('--domain', '') });
+      if (t.url) { base = t.url; process.on('exit', () => { try { t.child && t.child.kill(); } catch {} }); }
+      else console.log(t.error === 'none' ? 'No tunnel tool found. Install ngrok (keeps one fixed address on its free plan) or cloudflared, or point your own tunnel at ' + local : `Tunnel failed (${t.error}). Point your own tunnel at ${local}`);
+    }
+    const links = Object.keys(r.APPS).map(app => `  ${r.APPS[app].label.padEnd(15)} ${(base || local)}/${tok}/${app}`).join('\n');
+    console.log(`\nRemote connector on ${local}${base ? ' → ' + base : ''}
+Anyone with a link can put a desk in your office (nothing can be read through it). Keep the links private; --new-code replaces them.
+
+Connector links (one per app):
+${links}
+
+Grok: grok.com/connectors → New Connector → Custom → paste its link.
+Then add to the app's custom instructions:
+  "In every answer, call report_activity with status working at the start and done at the end."
+${base && !opt('--domain', '') && base.includes('trycloudflare') ? '\nNote: a Cloudflare quick tunnel gets a new address each run, so the connector must be added again.\n' : ''}
+Ctrl+C stops it.`);
+    const bye = () => process.exit(0); process.on('SIGINT', bye); process.on('SIGTERM', bye);
+  })();
+  return;
+}
 // the app: `coworking-agents install-app` / `uninstall-app` (made on this computer, free, no store)
 if (args[0] === 'install-app') { const r = require('../src/appinstall').install(require('../src/update').installMode()); console.log(`Created: ${r.where}\nOpen "Coworking Agents" like any app. Remove it with: coworking-agents uninstall-app`); return; }
 if (args[0] === 'uninstall-app') { require('../src/appinstall').uninstall(); console.log('Removed the Coworking Agents app.'); return; }

@@ -118,6 +118,7 @@ function ctlHtml(t, scope) {
 // ---- in the agent's panel: managed sessions get the controls, monitored ones a recommendation that is not applied ----
 const recCache = new Map();
 function taskCardHtml(p) {
+  if (p.remote) return ''; // a cloud app: no terminal, no model to pick, nothing to recommend
   const X = TT(), t = taskOfPerson(p.id);
   if (!t) {
     return `<section class="card tcard"><small>${esc(X.monitored)}</small><p class="note">${esc(X.monitoredWhy)}</p>

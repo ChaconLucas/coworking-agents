@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- AI apps in the cloud (Grok, ChatGPT, Claude on the phone or the web): `coworking-agents remote` opens a write-only MCP connector through a tunnel (ngrok or cloudflared); the app reports what it is doing and gets its own desk
+- Grok CLI is detected by its running process, like Gemini CLI and Aider
+
 ## 0.11.0 — 2026-10-14
 - Far out, the agents' tags shrink to a small name and the area names are small, see-through and on the areas' top edges, so nothing covers the rooms or runs into each other; the café keeps its tables by the counter and has a taco truck, a bike rack and a flower bed further down
 - Zooming all the way out: at *all* every area shows its name (park, café, game room, library, lab, waiting room, garden, kitchen, ping-pong, meeting room, rest room, servers); one more step out leaves the floor for the building view with every floor (also with a single floor); + goes back in
