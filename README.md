@@ -380,7 +380,7 @@ Without it, the context percentage shows only once it is measurable (a reply pas
 
 ### Other AIs
 
-Besides the full readers for Claude Code and Codex, these CLIs are **detected by their running process** when open in a terminal: Gemini CLI, OpenCode, Aider, Cursor Agent, Amp, Goose, Qwen Code, Crush, Droid and Kimi CLI. They get their own colour and sit in the room of their working directory; their state is coarse (CPU in use = working, otherwise idle) and "Go to terminal" works for them too.
+Besides the full readers for Claude Code and Codex, these CLIs are **detected by their running process** when open in a terminal: Gemini CLI, OpenCode, Aider, Cursor Agent, Amp, Goose, Qwen Code, Crush, Droid, Kimi CLI and Grok CLI. They get their own colour and sit in the room of their working directory; their state is coarse (CPU in use = working, otherwise idle) and "Go to terminal" works for them too.
 
 Any other tool can be added in `~/.config/coworking-agents/agents.json`:
 

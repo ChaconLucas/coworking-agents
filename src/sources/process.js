@@ -21,6 +21,7 @@ const KNOWN = [
   { id: 'crush', label: 'Crush', color: '#ff5fd2', match: '(^|/)crush(\\s|$)' },
   { id: 'droid', label: 'Droid', color: '#ff7a1a', match: '(^|/)droid(\\s|$)' },
   { id: 'kimi', label: 'Kimi CLI', color: '#1ec8e6', match: '(^|/)kimi(\\s|$)' },
+  { id: 'grok', label: 'Grok CLI', color: '#c8ccd4', match: '(^|/)grok(\\s|$)|grok-cli' },
 ];
 const BUSY_CPU = 3; // % CPU above which the tool counts as working
 
