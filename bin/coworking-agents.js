@@ -54,6 +54,7 @@ Connector links (one per app):
 ${links}
 
 Grok: grok.com/connectors → New Connector → Custom → paste its link.
+One desk per bot: add a name after the app, e.g. …/grok-chefe (lowercase letters, digits and -).
 Then add to the app's custom instructions:
   "In every answer, call report_activity with status working at the start and done at the end."
 ${base && !opt('--domain', '') && base.includes('trycloudflare') ? '\nNote: a Cloudflare quick tunnel gets a new address each run, so the connector must be added again.\n' : ''}

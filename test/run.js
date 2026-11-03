@@ -987,6 +987,9 @@ function req(port, pathName, { method = 'GET', headers = {}, body } = {}) {
     await call({ status: 'working' });
     assert.strictEqual(rsrc.sessions(Date.now() + 11 * 60000).find(x => x.id === 'app-grok').state, 'asleep', 'working with no news = stopped, not finished');
     assert.ok(!rsrc.sessions(Date.now() + 3 * 3600000).some(x => x.id === 'app-grok'), 'desk leaves after quiet hours');
+    assert.deepStrictEqual([remote.appMeta('grok-chefe').label, remote.appMeta('grok-chefe').color, remote.appMeta('other').label], ['Grok · chefe', remote.APPS.grok.color, 'other (app)'], 'one desk per bot');
+    await post('/' + tok + '/grok-chefe', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'report_activity', arguments: { status: 'working', doing: 'x' } } });
+    assert.strictEqual(rsrc.sessions(Date.now() + 20000).find(x => x.id === 'app-grok-chefe').agentLabel, 'Grok · chefe');
     srv.server.close(); process.env.HOME = keepHome; fs.rmSync(RH, { recursive: true, force: true });
   }
 

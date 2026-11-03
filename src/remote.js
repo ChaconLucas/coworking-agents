@@ -22,7 +22,13 @@ const APPS = {
   claude: { label: 'Claude (app)', color: '#d97757' },
   gemini: { label: 'Gemini (app)', color: '#4285f4' },
 };
-const MAX_BODY = 16 * 1024, MAX_APPS = 8;
+// one link per bot too: /<code>/grok-chefe → a desk "Grok · chefe" in Grok's colour
+function appMeta(app) {
+  if (APPS[app]) return APPS[app];
+  const i = app.indexOf('-'), base = i > 0 ? APPS[app.slice(0, i)] : null;
+  return base ? { label: base.label.replace(' (app)', '') + ' · ' + app.slice(i + 1), color: base.color } : { label: app + ' (app)', color: '#8a8f98' };
+}
+const MAX_BODY = 16 * 1024, MAX_APPS = 24;
 
 const TOOLS = [{
   name: 'report_activity',
@@ -82,7 +88,7 @@ function handler(tok) {
   return (req, res) => {
     const end = (code, body, type = 'application/json') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
     const parts = new URL(req.url, 'http://x').pathname.split('/').filter(Boolean);
-    if (parts.length !== 2 || !same(parts[0], tok) || !/^[a-z0-9-]{1,20}$/.test(parts[1])) return end(404, '{"error":"not found"}');
+    if (parts.length !== 2 || !same(parts[0], tok) || !/^[a-z0-9-]{1,32}$/.test(parts[1])) return end(404, '{"error":"not found"}');
     const app = parts[1];
     if (req.method !== 'POST') return end(405, '{"error":"POST only"}'); // no server-sent stream: every answer is a plain JSON reply
     const now = Date.now(), h = (hits.get(app) || []).filter(t => now - t < 60000); h.push(now); hits.set(app, h);
@@ -126,4 +132,4 @@ function tunnel(port, { domain = '' } = {}) {
   });
 }
 
-module.exports = { TOOLS, APPS, PORT, token, newToken, record, readActivity, rpc, handler, startServer, tunnel, ACTIVITY_FILE };
+module.exports = { TOOLS, APPS, appMeta, PORT, token, newToken, record, readActivity, rpc, handler, startServer, tunnel, ACTIVITY_FILE };

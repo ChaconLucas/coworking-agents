@@ -261,7 +261,7 @@ npx coworking-agents remote          # needs ngrok (free plan keeps one fixed ad
 
 It prints one connector link per app (`https://<tunnel>/<code>/grok`, `…/chatgpt`, `…/claude`). In Grok: grok.com/connectors → New Connector → Custom → paste the link (custom connectors may need a paid plan). Then add to the app's custom instructions: *"In every answer, call report_activity with status working at the start and done at the end."*
 
-The app gets a desk (*Grok (app)*) with the topic and what it said it is doing; *needs you* when it waits on you. It shows **only what the AI chose to report**: a "working" with no news for 10 minutes shows as stopped, and the desk leaves after two quiet hours.
+Each Grok Bot has its own tools, so the connector is added to every bot you want to see; give each one its own link with a name after the app (`…/grok-chefe` → a desk *Grok · chefe*). The app gets a desk (*Grok (app)*) with the topic and what it said it is doing; *needs you* when it waits on you. It shows **only what the AI chose to report**: a "working" with no news for 10 minutes shows as stopped, and the desk leaves after two quiet hours.
 
 Security: the connector is reachable from the internet through the tunnel, so it can only **write** one thing (`report_activity`); nothing of the office can be read through it. Each link carries a code (`--new-code` replaces it), texts are cut short, and it answers 60 calls a minute per app. Options: `--domain your.ngrok.app` (a fixed ngrok domain), `--no-tunnel` (point your own tunnel at `127.0.0.1:4779`).
 
