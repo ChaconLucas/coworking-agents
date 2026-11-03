@@ -990,6 +990,9 @@ function req(port, pathName, { method = 'GET', headers = {}, body } = {}) {
     assert.deepStrictEqual([remote.appMeta('grok-chefe').label, remote.appMeta('grok-chefe').color, remote.appMeta('other').label], ['Grok · chefe', remote.APPS.grok.color, 'other (app)'], 'one desk per bot');
     await post('/' + tok + '/grok-chefe', { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'report_activity', arguments: { status: 'working', doing: 'x' } } });
     assert.strictEqual(rsrc.sessions(Date.now() + 20000).find(x => x.id === 'app-grok-chefe').agentLabel, 'Grok · chefe');
+    assert.deepStrictEqual([remote.deskOf('grok', 'Chefe · Staff'), remote.deskOf('grok', ''), remote.deskOf('grok-chefe', 'Outro'), remote.deskOf('grok', 'Médico ✨')], ['grok-chefe-staff', 'grok', 'grok-chefe', 'grok-medico'], 'desk from the bot name');
+    await post('/' + tok + '/grok', { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'report_activity', arguments: { status: 'working', doing: 'y', agent_name: 'Chefe · Staff' } } });
+    assert.strictEqual(rsrc.sessions(Date.now() + 25000).find(x => x.id === 'app-grok-chefe-staff').agentLabel, 'Grok · chefe-staff', 'one link, one desk per bot');
     srv.server.close(); process.env.HOME = keepHome; fs.rmSync(RH, { recursive: true, force: true });
   }
 

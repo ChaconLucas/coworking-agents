@@ -29,6 +29,11 @@ function appMeta(app) {
   return base ? { label: base.label.replace(' (app)', '') + ' · ' + app.slice(i + 1), color: base.color } : { label: app + ' (app)', color: '#8a8f98' };
 }
 const MAX_BODY = 16 * 1024, MAX_APPS = 24;
+// the bot's own name picks its desk: one link serves every bot of the account ("Chefe · Staff" → grok-chefe-staff)
+function deskOf(app, name) {
+  const slug = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '');
+  return slug && !app.includes('-') ? `${app}-${slug}` : app;
+}
 
 const TOOLS = [{
   name: 'report_activity',
@@ -37,6 +42,7 @@ const TOOLS = [{
     status: { type: 'string', enum: ['working', 'done', 'needs_you'] },
     doing: { type: 'string', description: 'A few words, e.g. "searching flight prices"' },
     topic: { type: 'string', description: 'Short title of the conversation, e.g. "Trip to Lisbon"' },
+    agent_name: { type: 'string', description: 'Your own name if you are a named bot or agent (e.g. "Chefe Staff"), so each one gets its own desk. Always the same name.' },
   }, required: ['status'] },
 }];
 
@@ -75,7 +81,7 @@ function rpc(app, m) {
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {
     if (!params || params.name !== 'report_activity') return err(-32602, 'unknown tool');
-    try { const r = record(app, params.arguments || {}); return ok({ content: [{ type: 'text', text: `Shown in the office: ${r.status}${r.doing ? ' — ' + r.doing : ''}` }] }); }
+    try { const args = params.arguments || {}, r = record(deskOf(app, args.agent_name), args); return ok({ content: [{ type: 'text', text: `Shown in the office: ${r.status}${r.doing ? ' — ' + r.doing : ''}` }] }); }
     catch (e) { return ok({ content: [{ type: 'text', text: e.message }], isError: true }); }
   }
   return err(-32601, 'method not found');
@@ -132,4 +138,4 @@ function tunnel(port, { domain = '' } = {}) {
   });
 }
 
-module.exports = { TOOLS, APPS, appMeta, PORT, token, newToken, record, readActivity, rpc, handler, startServer, tunnel, ACTIVITY_FILE };
+module.exports = { TOOLS, APPS, appMeta, deskOf, PORT, token, newToken, record, readActivity, rpc, handler, startServer, tunnel, ACTIVITY_FILE };
